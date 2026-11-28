@@ -1,0 +1,7 @@
+{
+  "name": "salary-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only mobile salary and attendance dashboard (static page + 1 tiny function)",
+  "engines": { "node": ">=18" }
+}
