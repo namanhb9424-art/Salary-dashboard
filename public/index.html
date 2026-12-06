@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f766e">
+<title>Staff Salary &amp; Attendance</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M9 21l4-5 4 3 6-8%27 stroke=%27white%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f3f6f5;
+    --surface: #ffffff;
+    --text: #13201c;
+    --muted: #5a6b65;
+    --line: #e1e8e5;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --accent-soft: #d8efeb;
+    --ok: #15803d;
+    --ok-soft: #dcf3e4;
+    --warn: #a15207;
+    --warn-soft: #fdefd3;
+    --bad: #b42318;
+    --shadow: 0 1px 2px rgba(19, 32, 28, .06), 0 4px 14px rgba(19, 32, 28, .05);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1513;
+      --surface: #16211e;
+      --text: #e8f0ed;
+      --muted: #93a7a0;
+      --line: #263632;
+      --accent: #2dd4bf;
+      --accent-ink: #062622;
+      --accent-soft: #123a35;
+      --ok: #4ade80;
+      --ok-soft: #12311f;
+      --warn: #fbbf24;
+      --warn-soft: #3a2a0c;
+      --bad: #f87171;
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 48px; }
+
+  /* ---------- header ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top, 0px);
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  }
+  .top-in { max-width: 1120px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .top h1 { margin: 0; font-size: 1.1rem; letter-spacing: -.01em; }
+  .top .sub { margin: 0; font-size: .8rem; color: var(--muted); }
+  .grow { flex: 1; min-width: 0; }
+  .ghost {
+    background: transparent; border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; font-size: .85rem; color: var(--muted);
+  }
+  .ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  /* ---------- sign in ---------- */
+  .gate { min-height: 70vh; display: grid; place-items: center; padding: 24px 16px; }
+  .gate-card {
+    width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 24px;
+  }
+  .gate-card h2 { margin: 0 0 4px; font-size: 1.25rem; }
+  .gate-card p { margin: 0 0 18px; color: var(--muted); font-size: .92rem; }
+  .field { display: block; margin-bottom: 14px; }
+  .field span { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+  .input {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); min-height: 46px;
+  }
+  .check { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); margin-bottom: 18px; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .primary {
+    width: 100%; min-height: 48px; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-ink); font-weight: 650;
+  }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .err { color: var(--bad); font-size: .88rem; margin: 12px 0 0; min-height: 1.2em; }
+
+  /* ---------- banner ---------- */
+  .banner {
+    margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; font-size: .88rem;
+    background: var(--warn-soft); color: var(--warn);
+  }
+
+  /* ---------- month chips ---------- */
+  .months {
+    display: flex; gap: 10px; overflow-x: auto; padding: 16px 2px 6px;
+    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  }
+  .months::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; scroll-snap-align: start; text-align: left;
+    min-width: 112px; padding: 10px 14px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .chip b { display: block; font-size: .95rem; }
+  .chip small { color: var(--muted); font-size: .78rem; }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip[aria-pressed="true"] small { color: inherit; opacity: .85; }
+
+  /* ---------- summary ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; box-shadow: var(--shadow);
+  }
+  .stat small { display: block; color: var(--muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; }
+  .stat strong { display: block; font-size: 1.02rem; margin-top: 4px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .stat em { font-style: normal; color: var(--muted); font-size: .74rem; }
+  .stat.hero { grid-column: 1 / -1; padding: 16px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .stat.hero small { font-size: .78rem; }
+  .stat.hero em { font-size: .84rem; }
+  .stat.hero small, .stat.hero em { color: inherit; opacity: .85; }
+  .stat.hero strong { font-size: 2rem; }
+
+  /* ---------- controls ---------- */
+  .controls { display: grid; gap: 10px; margin-top: 20px; }
+  .seg { display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 9px 6px;
+    font-size: .88rem; color: var(--muted); min-height: 40px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); font-weight: 650; }
+  .row2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+  /* ---------- employee list ---------- */
+  .list { display: grid; gap: 12px; margin-top: 16px; grid-template-columns: 1fr; }
+  .emp {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow);
+  }
+  .emp-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .emp h3 { margin: 0; font-size: 1.02rem; overflow-wrap: anywhere; }
+  .emp p { margin: 2px 0 0; color: var(--muted); font-size: .84rem; }
+  .amt { text-align: right; flex: 0 0 auto; }
+  .amt strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .badge {
+    display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px;
+    font-size: .74rem; font-weight: 650;
+  }
+  .badge.paid { background: var(--ok-soft); color: var(--ok); }
+  .badge.pending { background: var(--warn-soft); color: var(--warn); }
+
+  .att { margin-top: 14px; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .att-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: .82rem; color: var(--muted); }
+
+  details { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  summary { cursor: pointer; font-size: .85rem; color: var(--accent); font-weight: 600; list-style: none; min-height: 28px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: " ▾"; }
+  details[open] summary::after { content: " ▴"; }
+  dl { margin: 8px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: .88rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  dd.minus { color: var(--bad); }
+
+  /* ---------- tabs + sales report ---------- */
+  .tabs { margin-top: 12px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-top: 14px; }
+  .panel h2 { margin: 0 0 4px; font-size: 1rem; }
+  .panel .hint { margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tbl th:first-child, .tbl td:first-child { text-align: left; white-space: normal; }
+  .tbl th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .tbl tfoot td { font-weight: 700; border-bottom: 0; }
+  .tbl tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+  .grp { margin-top: 14px; }
+  .grp h3 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .grp dl { margin: 0; }
+  .note { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: .86rem; background: var(--warn-soft); color: var(--warn); }
+  .stats.sales { grid-template-columns: 1fr 1fr; }
+  .stats.sales .stat.hero { grid-column: 1 / -1; }
+  .daterow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .daterow .field { margin-bottom: 0; }
+  .pres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pre { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: .84rem; color: var(--muted); min-height: 38px; }
+  .pre[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  .yactions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .actbtn { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+  .actbtn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  #yPrintArea { display: none; }
+  #yPrintArea h1 { font-size: 16pt; margin: 0 0 2pt; }
+  #yPrintArea p { margin: 0 0 8pt; font-size: 9pt; color: #444; }
+  #yPrintArea table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  #yPrintArea th, #yPrintArea td { border: 1px solid #bbb; padding: 4pt 5pt; text-align: left; }
+  #yPrintArea th { background: #e6f4f1; }
+  #yPrintArea td.n, #yPrintArea th.n { text-align: right; }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body > *:not(#app) { display: none !important; }
+    #app > *:not(#viewYearly) { display: none !important; }
+    #viewYearly > *:not(#yPrintArea) { display: none !important; }
+    #yPrintArea { display: block !important; }
+    body { background: #fff !important; color: #000 !important; }
+  }
+  .hikebox { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); color: var(--ok); font-size: .88rem; }
+  .hikebox b { font-variant-numeric: tabular-nums; }
+  .yinfo { font-size: .8rem; color: var(--muted); margin-top: 10px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 12px; }
+  footer { margin-top: 28px; text-align: center; font-size: .78rem; color: var(--muted); }
+
+  @media (min-width: 720px) {
+    .stats { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
+    .stats.sales { grid-template-columns: 1.5fr repeat(4, 1fr); }
+    .stats.sales .stat.hero { grid-column: auto; }
+    .stat.hero { grid-column: auto; }
+    .stat { padding: 16px; }
+    .stat strong { font-size: 1.3rem; }
+    .stat small { font-size: .76rem; }
+    .row2 { grid-template-columns: 1fr 240px; }
+    .list { grid-template-columns: 1fr 1fr; }
+    .controls { grid-template-columns: 340px 1fr; align-items: start; }
+  }
+  @media (min-width: 1100px) { .list { grid-template-columns: repeat(3, 1fr); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .bar i { transition: width .5s ease; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="grow">
+      <h1>Staff Salary &amp; Attendance</h1>
+      <p class="sub" id="updated">Private dashboard</p>
+    </div>
+    <button class="ghost" id="btnRefresh" type="button" hidden>Refresh</button>
+    <button class="ghost" id="btnLock" type="button" hidden>Lock</button>
+  </div>
+</header>
+
+<!-- ============ ACCESS CODE ============ -->
+<section class="gate" id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <h2>Enter access code</h2>
+    <p>This page shows private salary information.</p>
+    <label class="field">
+      <span>Access code</span>
+      <input class="input" id="code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <label class="check"><input type="checkbox" id="remember"> Keep me signed in on this device</label>
+    <button class="primary" id="gateBtn" type="submit">Open dashboard</button>
+    <p class="err" id="gateErr" role="alert"></p>
+  </form>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<main class="wrap" id="app" hidden>
+  <div class="banner" id="sampleBanner" hidden>Showing sample data. It disappears after your first real publish.</div>
+
+  <nav class="months" id="months" aria-label="Choose month"></nav>
+
+  <div class="seg tabs" id="tabs" role="group" aria-label="Choose report">
+    <button type="button" data-view="staff" aria-pressed="true">Salary</button>
+    <button type="button" data-view="sales" aria-pressed="false">Sales</button>
+    <button type="button" data-view="yearly" aria-pressed="false">Attendance</button>
+  </div>
+
+  <div id="viewStaff">
+  <section class="stats" id="stats" aria-label="Month summary"></section>
+
+  <section class="controls" aria-label="Filter and sort">
+    <div class="seg" id="seg" role="group" aria-label="Payment status"></div>
+    <div class="row2">
+      <label>
+        <span class="sr-only">Search employee</span>
+        <input class="input" id="q" type="search" placeholder="Search name or role" autocomplete="off">
+      </label>
+      <label>
+        <span class="sr-only">Sort by</span>
+        <select class="input" id="sort">
+          <option value="net_desc">Salary: high to low</option>
+          <option value="net_asc">Salary: low to high</option>
+          <option value="att_desc">Attendance: most days first</option>
+          <option value="att_asc">Attendance: fewest days first</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="list" id="list" aria-live="polite"></section>
+  </div>
+
+  <div id="viewSales" hidden></div>
+
+  <div id="viewYearly" hidden>
+    <section class="panel" id="yInfo"></section>
+
+    <section class="panel" aria-label="Choose dates">
+      <div class="daterow">
+        <label class="field"><span>From</span><input class="input" type="date" id="yFrom"></label>
+        <label class="field"><span>To</span><input class="input" type="date" id="yTo"></label>
+      </div>
+      <div class="pres" id="yPresets" role="group" aria-label="Quick ranges"></div>
+      <p class="note" id="yNote" hidden></p>
+    </section>
+
+    <section class="stats" id="yStats" aria-label="Attendance summary"></section>
+
+    <section class="controls" aria-label="Filter and sort">
+      <div class="seg" id="ySeg" role="group" aria-label="Employees"></div>
+      <div class="row2">
+        <label><span class="sr-only">Search employee</span>
+          <input class="input" id="yq" type="search" placeholder="Search name or role" autocomplete="off"></label>
+        <label><span class="sr-only">Sort by</span>
+          <select class="input" id="ysort">
+            <option value="pct_desc">Attendance: best first</option>
+            <option value="pct_asc">Attendance: lowest first</option>
+            <option value="absent_desc">Most days absent</option>
+            <option value="name">Name: A to Z</option>
+          </select></label>
+      </div>
+    </section>
+
+    <div class="yactions">
+      <button type="button" class="actbtn main" id="yCsv">Download Excel (CSV)</button>
+      <button type="button" class="actbtn" id="yPrint">Save as PDF</button>
+    </div>
+
+    <section class="list" id="yList" aria-live="polite"></section>
+    <div id="yPrintArea"></div>
+  </div>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'salary_dash_code';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { doc: null, month: null, filter: 'all', sort: 'net_desc', q: '', view: 'staff', yfilter: 'all', ysort: 'pct_desc', yq: '', yfrom: '', yto: '', ypreset: '12m', yrows: [] };
+
+  var inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+  var money = function (n) { return inr.format(Number(n) || 0); };
+  var money2 = function (n) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0); };
+  var qty = function (n) { n = Number(n) || 0; return n.toLocaleString('en-IN', { maximumFractionDigits: 1 }); };
+  var days = function (n) { n = Number(n) || 0; return (n % 1 === 0) ? String(n) : n.toFixed(1); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function monthLabel(ym, long) {
+    var p = ym.split('-');
+    var L = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    var name = L[+p[1] - 1];
+    return (long ? name : name.slice(0, 3)) + ' ' + p[0];
+  }
+
+  /* ---------- storage (never crashes if blocked) ---------- */
+  function getCode() {
+    try { return localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveCode(code, keep) {
+    try {
+      (keep ? localStorage : sessionStorage).setItem(KEY, code);
+      (keep ? sessionStorage : localStorage).removeItem(KEY);
+    } catch (e) { /* ignore */ }
+  }
+  function clearCode() {
+    try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- loading ---------- */
+  function load(code, keep) {
+    return fetch('/api/data', { headers: { 'x-access-code': code }, cache: 'no-store' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (r.status === 401) { var e = new Error('Wrong access code'); e.auth = true; throw e; }
+          if (!r.ok) { throw new Error(body.error || 'Could not load data'); }
+          return body;
+        });
+      })
+      .then(function (doc) {
+        if (keep !== undefined) saveCode(code, keep);
+        state.doc = doc;
+        if (!state.month || !doc.months.some(function (m) { return m.month === state.month; })) {
+          state.month = doc.months.length ? doc.months[0].month : null;
+        }
+        show(true);
+        render();
+      });
+  }
+
+  function show(app) {
+    $('gate').hidden = app;
+    $('app').hidden = !app;
+    $('btnRefresh').hidden = !app;
+    $('btnLock').hidden = !app;
+  }
+
+  /* ---------- helpers ---------- */
+  function current() {
+    if (!state.doc) return null;
+    return state.doc.months.filter(function (m) { return m.month === state.month; })[0] || null;
+  }
+
+  function attPct(e, md) { return md ? Math.max(0, Math.min(100, (e.present_days / md) * 100)) : 0; }
+
+  /* ---------- render ---------- */
+  function render() {
+    var doc = state.doc, m = current();
+    $('sampleBanner').hidden = !doc.sample;
+    $('updated').textContent = doc.generated_at
+      ? 'Updated ' + new Date(doc.generated_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+      : 'Private dashboard';
+
+    renderMonths();
+    renderTabs();
+    renderYearly();
+    if (!m) {
+      $('stats').innerHTML = '';
+      $('seg').innerHTML = '';
+      $('list').innerHTML = '<div class="empty">No months published yet.</div>';
+      $('foot').textContent = '';
+      return;
+    }
+    renderStats(m);
+    renderSeg(m);
+    renderList(m);
+    renderSales(m);
+    $('foot').textContent = 'Showing the latest ' + state.doc.months.length + ' month(s). ' + monthLabel(m.month, true) + ' was published ' +
+      new Date(m.published_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + '.';
+  }
+
+  function renderTabs() {
+    $('viewStaff').hidden = state.view !== 'staff';
+    $('viewSales').hidden = state.view !== 'sales';
+    $('viewYearly').hidden = state.view !== 'yearly';
+    $('months').hidden = state.view === 'yearly';          // the yearly report is not tied to one month
+    Array.prototype.forEach.call($('tabs').querySelectorAll('[data-view]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === state.view));
+    });
+  }
+
+  var GROUPS = [
+    ['Sales', [['total_sale', 'Total sale', 'm'], ['dine_in_sale', 'Dine-in sale', 'm'], ['parcel_sale', 'Parcel sale', 'm'], ['sweet_quantity', 'Sweets sold', 'q']]],
+    ['Commission pools', [['captain_pool', 'Captain pool (5%)', 'm'], ['waiter_pool', 'Waiter pool (5%)', 'm']]],
+    ['Per-day rates', [['captain_per_day', 'Captain', 'm2'], ['waiter_per_day', 'Waiter', 'm2'], ['service_helper_per_day', 'Service helper', 'm2'],
+      ['kitchen_helper_per_day', 'Kitchen helper', 'm2'], ['kitchen_chef_per_day', 'Kitchen chef', 'm2'], ['kitchen_supervisor_per_day', 'Kitchen supervisor', 'm2'],
+      ['super_manager_per_day', 'Super manager (chef + captain)', 'm2'], ['gutter_per_day', 'Gutter', 'm2']]],
+    ['Attendance days used', [['captain_attendance', 'Captain', 'd'], ['waiter_attendance', 'Waiter', 'd'], ['service_helper_attendance', 'Service helper', 'd'],
+      ['kitchen_helper_attendance', 'Kitchen helper', 'd'], ['kitchen_chef_attendance', 'Kitchen chef', 'd'], ['kitchen_supervisor_attendance', 'Kitchen supervisor', 'd'],
+      ['super_manager_attendance', 'Super manager', 'd'], ['gutter_attendance', 'Gutter', 'd']]]
+  ];
+
+  function fmt(kind, v) {
+    if (v == null || v === '') return '-';
+    if (kind === 'm') return money(v);
+    if (kind === 'm2') return money2(v);
+    if (kind === 'q') return qty(v);
+    if (kind === 'd') return days(v);
+    return esc(v);
+  }
+
+  function pretty(k) { return k.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); }
+
+  function renderSales(m) {
+    var box = $('viewSales'), s = m.sales, sum = m.summary || {};
+    if (!s) {
+      box.innerHTML = '<div class="empty">Sales details are not available for this month yet.<br>Open the software and click <b>Publish to Dashboard</b> again for ' + esc(monthLabel(m.month, true)) + '.</div>';
+      return;
+    }
+
+    var out = '<section class="stats sales" aria-label="Sales summary">' +
+      '<div class="stat hero"><small>Total sale</small><strong>' + money(s.total_sale) + '</strong><em>' + esc(monthLabel(m.month, true)) + '</em></div>' +
+      '<div class="stat"><small>Dine-in</small><strong>' + money(s.dine_in_sale) + '</strong></div>' +
+      '<div class="stat"><small>Parcel</small><strong>' + money(s.parcel_sale) + '</strong></div>' +
+      '<div class="stat"><small>Soup &amp; salad</small><strong>' + money(s.captain_item_sale) + '</strong></div>' +
+      '<div class="stat"><small>Sweets sold</small><strong>' + qty(s.sweet_quantity) + '</strong></div></section>';
+
+    // soup / papad / salad by item
+    var items = s.captain_items || [];
+    out += '<section class="panel"><h2>Soup, papad &amp; salad sales</h2>' +
+      '<p class="hint">Dine-in only. Captain and waiter pools are each 5% of this total (' + money2(s.captain_item_sale * 0.05) + ').</p>';
+    if (items.length) {
+      var tq = items.reduce(function (a, i) { return a + i.qty; }, 0);
+      out += '<div class="scroll-x"><table class="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>' +
+        items.map(function (i) { return '<tr><td>' + esc(i.name) + '</td><td>' + qty(i.qty) + '</td><td>' + money(i.amount) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td>' + qty(tq) + '</td><td>' + money(s.captain_item_sale) + '</td></tr></tfoot></table></div>';
+    } else {
+      out += '<div class="empty">No soup, papad or salad sales this month.</div>';
+    }
+    out += '</section>';
+
+    // sales + sweets per employee
+    var people = m.employees.filter(function (e) { return (e.sale || 0) > 0 || (e.sweets || 0) > 0; })
+      .sort(function (a, b) { return b.sale - a.sale; });
+    out += '<section class="panel"><h2>Sales by employee</h2><p class="hint">Dine-in sales and sweets (Kuch Meetha) by the person the order was assigned to.</p>';
+    if (people.length) {
+      var ts = people.reduce(function (a, e) { return a + e.sale; }, 0), tw = people.reduce(function (a, e) { return a + e.sweets; }, 0);
+      out += '<div class="scroll-x"><table class="tbl"><thead><tr><th>Employee</th><th>Dine-in sale</th><th>Sweets</th></tr></thead><tbody>' +
+        people.map(function (e) { return '<tr><td>' + esc(e.name) + '<br><small style="color:var(--muted)">' + esc(e.designation) + '</small></td><td>' + money(e.sale) + '</td><td>' + qty(e.sweets) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td>' + money(ts) + '</td><td>' + qty(tw) + '</td></tr></tfoot></table></div>';
+    } else {
+      out += '<div class="empty">No employee-wise sales this month.</div>';
+    }
+    if (s.unmatched && s.unmatched.length) {
+      out += '<div class="note">Sales assigned to names not found in the employee list: ' +
+        s.unmatched.map(function (u) { return esc(u.name) + ' (' + money(u.sale) + ')'; }).join(', ') + '.</div>';
+    }
+    out += '</section>';
+
+    // everything from the master table
+    var used = {}, groups = '';
+    GROUPS.forEach(function (g) {
+      var rows = g[1].filter(function (r) { return sum[r[0]] != null; });
+      rows.forEach(function (r) { used[r[0]] = 1; });
+      if (!rows.length) return;
+      groups += '<div class="grp"><h3>' + esc(g[0]) + '</h3><dl>' +
+        rows.map(function (r) { return '<dt>' + esc(r[1]) + '</dt><dd>' + fmt(r[2], sum[r[0]]) + '</dd>'; }).join('') + '</dl></div>';
+    });
+    var other = Object.keys(sum).filter(function (k) { return !used[k] && k !== 'created_date'; });
+    if (other.length) {
+      groups += '<div class="grp"><h3>Other</h3><dl>' + other.map(function (k) {
+        var v = sum[k]; return '<dt>' + esc(pretty(k)) + '</dt><dd>' + (typeof v === 'number' ? qty(v) : esc(v)) + '</dd>';
+      }).join('') + '</dl></div>';
+    }
+    out += '<section class="panel"><h2>Commission summary</h2>' +
+      '<p class="hint">' + (sum.created_date ? 'Calculated on ' + esc(new Date(sum.created_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })) + '.' : '') + '</p>' +
+      groups + '</section>';
+
+    box.innerHTML = out;
+  }
+
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fdate(iso) {
+    if (!iso) return '-';
+    var p = String(iso).slice(0, 10).split('-');
+    return (+p[2]) + ' ' + MON[+p[1] - 1] + ' ' + p[0];
+  }
+  function dnum(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000; }
+  function dstr(n) { var d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+
+  var PRESETS = [['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['12m', 'Last 12 months'], ['fy', 'Last financial year']];
+
+  // quick ranges are counted back from the last day of attendance data
+  function presetRange(name, A) {
+    var p = A.to.split('-'), y = +p[0], m = +p[1], day = +p[2];
+    if (name === 'fy') {                                            // last COMPLETED Apr - Mar
+      var endY = (m > 3 || (m === 3 && day === 31)) ? y : y - 1;
+      return [(endY - 1) + '-04-01', endY + '-03-31'];
+    }
+    var n = name === '3m' ? 3 : (name === '6m' ? 6 : 12), idx = y * 12 + (m - 1) - (n - 1);
+    return [Math.floor(idx / 12) + '-' + pad(idx % 12 + 1) + '-01', A.to];
+  }
+
+  // attendance of one employee between two dates (days are counted from the joining date if it falls inside)
+  function calcAtt(e, A, fromISO, toISO) {
+    var base = dnum(A.from), f = Math.max(dnum(fromISO), base), t = Math.min(dnum(toISO), dnum(A.to));
+    var j = e.joining_date ? dnum(e.joining_date) : null;
+    var s = (j !== null && j > f) ? j : f;
+    if (s > t) return { none: true };
+    var str = e.days.slice(s - base, t - base + 1), p = 0, h = 0, i;
+    for (i = 0; i < str.length; i++) { var c = str.charAt(i); if (c === 'P') p++; else if (c === 'H') h++; }
+    var total = t - s + 1, present = p + h * 0.5;
+    var r = { counted: total, present: present, half: h, absent: total - present, pct: Math.round(present / total * 1000) / 10,
+              full: s === f, from: dstr(s), to: dstr(t), span: t - f + 1 };
+    var slabs = A.slabs || [];
+    if (slabs.length && r.full && r.span >= 360) {
+      var hike = 0;
+      for (i = 0; i < slabs.length; i++) { if (r.pct >= slabs[i][0]) { hike = slabs[i][1]; break; } }
+      r.hike = hike; r.newBasic = Math.round(e.basic_salary * (1 + hike / 100) * 100) / 100;
+    }
+    return r;
+  }
+
+  function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+
+  function renderYearly() {
+    var A = state.doc && state.doc.attendance;
+    if (!A) {
+      $('yInfo').innerHTML = '<h2>Attendance report</h2><p class="hint" style="margin:0">Not published yet. Publish a month from the salary software to see attendance by date.</p>';
+      ['yPresets', 'yStats', 'ySeg', 'yList', 'yPrintArea'].forEach(function (id) { $(id).innerHTML = ''; });
+      $('yNote').hidden = true;
+      return;
+    }
+    if (!state.yfrom || !state.yto) { var d0 = presetRange(state.ypreset, A); state.yfrom = d0[0]; state.yto = d0[1]; }
+
+    $('yInfo').innerHTML = '<h2>Attendance report for salary review</h2>' +
+      '<p class="hint" style="margin:0">Choose From and To dates, or a quick range. Data is available from ' + esc(fdate(A.from)) + ' to ' + esc(fdate(A.to)) + '.</p>' +
+      '<p class="yinfo">Attendance % = days present (a half day counts 0.5) divided by the days counted. Days are counted from the joining date when an employee joined inside the dates.' +
+      ((A.slabs || []).length ? '<br>Hike rule (ranges of a year or more): ' + esc(A.slabs.map(function (s) { return s[0] + '%+ = ' + s[1] + '%'; }).join(', ')) + '.' : '') + '</p>';
+
+    $('yFrom').min = $('yTo').min = A.from; $('yFrom').max = $('yTo').max = A.to;
+    $('yFrom').value = state.yfrom; $('yTo').value = state.yto;
+    $('yPresets').innerHTML = PRESETS.map(function (pr) {
+      return '<button type="button" class="pre" data-pre="' + pr[0] + '" aria-pressed="' + (state.ypreset === pr[0]) + '">' + pr[1] + '</button>';
+    }).join('');
+
+    var note = $('yNote');
+    if (state.yfrom > state.yto) {
+      note.hidden = false; note.textContent = 'The From date must be on or before the To date.';
+      state.yrows = []; $('yStats').innerHTML = ''; $('ySeg').innerHTML = ''; $('yList').innerHTML = ''; $('yPrintArea').innerHTML = '';
+      return;
+    }
+    var clipped = state.yfrom < A.from || state.yto > A.to;
+    note.hidden = !clipped;
+    if (clipped) note.textContent = 'Attendance data covers ' + fdate(A.from) + ' to ' + fdate(A.to) + ', so only those days are counted.';
+
+    var from = state.yfrom < A.from ? A.from : state.yfrom, to = state.yto > A.to ? A.to : state.yto;
+    var all = A.employees.map(function (e) { return { e: e, r: calcAtt(e, A, from, to) }; });
+    var counted = all.filter(function (x) { return !x.r.none; });
+    var avg = counted.length ? counted.reduce(function (a, x) { return a + x.r.pct; }, 0) / counted.length : 0;
+    var low = counted.length ? Math.min.apply(null, counted.map(function (x) { return x.r.pct; })) : 0;
+    var span = dnum(to) - dnum(from) + 1;
+    state.yrows = all;
+
+    $('yStats').innerHTML =
+      '<div class="stat hero"><small>Average attendance</small><strong>' + (Math.round(avg * 10) / 10) + '%</strong><em>' + counted.length + ' employees, ' + span + ' days</em></div>' +
+      '<div class="stat"><small>Period</small><strong>' + span + ' days</strong></div>' +
+      '<div class="stat"><small>Lowest</small><strong>' + low + '%</strong></div>' +
+      '<div class="stat"><small>Employees</small><strong>' + counted.length + '</strong></div>';
+
+    var nFull = counted.filter(function (x) { return x.r.full; }).length;
+    var items = [['all', 'All (' + all.length + ')'], ['full', 'Full period (' + nFull + ')'], ['part', 'Joined later (' + (all.length - nFull) + ')']];
+    $('ySeg').innerHTML = items.map(function (it) {
+      return '<button type="button" data-yf="' + it[0] + '" aria-pressed="' + (state.yfilter === it[0]) + '">' + esc(it[1]) + '</button>';
+    }).join('');
+
+    var q = state.yq.trim().toLowerCase();
+    var rows = all.filter(function (x) {
+      if (state.yfilter === 'full' && !(x.r.full && !x.r.none)) return false;
+      if (state.yfilter === 'part' && x.r.full && !x.r.none) return false;
+      return !q || (x.e.name + ' ' + x.e.designation + ' ' + x.e.department).toLowerCase().indexOf(q) !== -1;
+    });
+    var pct = function (x) { return x.r.none ? -1 : x.r.pct; };
+    var by = {
+      pct_desc: function (a, b) { return pct(b) - pct(a) || a.e.name.localeCompare(b.e.name); },
+      pct_asc: function (a, b) { return pct(a) - pct(b) || a.e.name.localeCompare(b.e.name); },
+      absent_desc: function (a, b) { return (b.r.none ? -1 : b.r.absent) - (a.r.none ? -1 : a.r.absent) || a.e.name.localeCompare(b.e.name); },
+      name: function (a, b) { return a.e.name.localeCompare(b.e.name); }
+    };
+    rows.sort(by[state.ysort] || by.pct_desc);
+    state.yshown = rows;
+
+    $('yList').innerHTML = rows.length ? rows.map(function (x) {
+      var e = x.e, r = x.r, role = [e.designation, e.department].filter(Boolean).join(' · ');
+      if (r.none) {
+        return '<article class="emp"><div class="emp-top"><div><h3>' + esc(e.name) + '</h3><p>' + esc(role) + '</p></div></div>' +
+          '<p class="yinfo">Joined ' + esc(fdate(e.joining_date)) + ', after these dates.</p></article>';
+      }
+      var hike = '';
+      if (r.hike != null) {
+        hike = '<div class="hikebox">' + (r.hike > 0 ? 'Suggested hike <b>' + r.hike + '%</b>: basic ' + money(e.basic_salary) + ' to <b>' + money(r.newBasic) + '</b>'
+          : 'No hike under the current rule (basic stays ' + money(e.basic_salary) + ')') + '</div>';
+      }
+      return '<article class="emp"><div class="emp-top"><div><h3>' + esc(e.name) + '</h3><p>' + esc(role) + '</p><p>Joined ' + esc(fdate(e.joining_date)) + '</p></div>' +
+        '<div class="amt"><strong>' + r.pct + '%</strong><span class="badge ' + (r.full ? 'paid' : 'pending') + '">' + (r.full ? 'Full period' : 'Joined later') + '</span></div></div>' +
+        '<div class="att"><div class="bar" role="img" aria-label="' + r.pct + ' percent attendance"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' +
+        '<div class="att-meta"><span>' + days(r.present) + ' of ' + r.counted + ' days present</span><span>Absent ' + days(r.absent) + '</span></div></div>' +
+        '<p class="yinfo">Counted ' + esc(fdate(r.from)) + ' to ' + esc(fdate(r.to)) + (r.half ? ' · half days ' + r.half : '') +
+        (r.full ? '' : ' (from joining date)') + '</p>' + hike + '</article>';
+    }).join('') : '<div class="empty">No employees match.</div>';
+
+    // table used only when printing / saving as PDF
+    var hasHike = counted.some(function (x) { return x.r.hike != null; });
+    $('yPrintArea').innerHTML = '<h1>' + esc((state.doc.business || 'Attendance report')) + '</h1>' +
+      '<p>Attendance report: ' + esc(fdate(from)) + ' to ' + esc(fdate(to)) + ' (' + span + ' days). Average attendance ' + (Math.round(avg * 10) / 10) + '%.</p>' +
+      '<table><thead><tr><th>#</th><th>Employee</th><th>Designation</th><th>Joined</th><th class="n">Days</th><th class="n">Present</th><th class="n">Half</th><th class="n">Absent</th><th class="n">Attendance %</th>' +
+      (hasHike ? '<th class="n">Hike %</th><th class="n">New basic</th>' : '') + '</tr></thead><tbody>' +
+      rows.map(function (x, i) {
+        var e = x.e, r = x.r;
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(e.designation) + '</td><td>' + esc(fdate(e.joining_date)) + '</td>' +
+          (r.none ? '<td class="n" colspan="5">Joined after these dates</td>'
+            : '<td class="n">' + r.counted + '</td><td class="n">' + days(r.present) + '</td><td class="n">' + r.half + '</td><td class="n">' + days(r.absent) + '</td><td class="n">' + r.pct + '</td>') +
+          (hasHike ? '<td class="n">' + (r.hike != null ? r.hike : '-') + '</td><td class="n">' + (r.newBasic != null ? r.newBasic : '-') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function downloadCsv() {
+    var A = state.doc && state.doc.attendance; if (!A || !state.yshown) return;
+    var from = state.yfrom < A.from ? A.from : state.yfrom, to = state.yto > A.to ? A.to : state.yto;
+    var hasHike = state.yshown.some(function (x) { return x.r.hike != null; });
+    var head = ['Employee', 'Designation', 'Department', 'Joined', 'Counted from', 'Counted to', 'Days counted', 'Present days', 'Half days', 'Absent days', 'Attendance %'];
+    if (hasHike) head = head.concat(['Suggested hike %', 'Current basic', 'New basic']);
+    var lines = [head.map(csvCell).join(',')];
+    state.yshown.forEach(function (x) {
+      var e = x.e, r = x.r;
+      var row = [e.name, e.designation, e.department, e.joining_date || '', r.none ? '' : r.from, r.none ? '' : r.to,
+        r.none ? 0 : r.counted, r.none ? '' : r.present, r.none ? '' : r.half, r.none ? '' : r.absent, r.none ? '' : r.pct];
+      if (hasHike) row = row.concat([r.hike != null ? r.hike : '', r.hike != null ? e.basic_salary : '', r.newBasic != null ? r.newBasic : '']);
+      lines.push(row.map(csvCell).join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Attendance_' + from + '_to_' + to + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  function renderMonths() {
+    $('months').innerHTML = state.doc.months.map(function (m) {
+      return '<button type="button" class="chip" data-month="' + esc(m.month) + '" aria-pressed="' + (m.month === state.month) + '">' +
+        '<b>' + esc(monthLabel(m.month)) + '</b><small>' + money(m.totals.net) + '</small></button>';
+    }).join('');
+  }
+
+  function renderStats(m) {
+    var t = m.totals, list = m.employees;
+    var avg = list.length ? list.reduce(function (a, e) { return a + attPct(e, m.month_days); }, 0) / list.length : 0;
+    $('stats').innerHTML =
+      '<div class="stat hero"><small>Salary to be paid</small><strong>' + money(t.pending_amount) + '</strong>' +
+        '<em>' + t.pending_count + ' of ' + t.employees + ' employees pending</em></div>' +
+      '<div class="stat"><small>Already paid</small><strong>' + money(t.paid_amount) + '</strong><em>' + t.paid_count + ' employees</em></div>' +
+      '<div class="stat"><small>Payroll</small><strong>' + money(t.net) + '</strong><em>net total</em></div>' +
+      '<div class="stat"><small>Attendance</small><strong>' + Math.round(avg) + '%</strong><em>average</em></div>';
+  }
+
+  function renderSeg(m) {
+    var t = m.totals;
+    var items = [['all', 'All (' + t.employees + ')'], ['pending', 'To pay (' + t.pending_count + ')'], ['paid', 'Paid (' + t.paid_count + ')']];
+    $('seg').innerHTML = items.map(function (it) {
+      return '<button type="button" data-filter="' + it[0] + '" aria-pressed="' + (state.filter === it[0]) + '">' + esc(it[1]) + '</button>';
+    }).join('');
+  }
+
+  function renderList(m) {
+    var q = state.q.trim().toLowerCase();
+    var rows = m.employees.filter(function (e) {
+      if (state.filter === 'paid' && e.status !== 'Paid') return false;
+      if (state.filter === 'pending' && e.status === 'Paid') return false;
+      if (q && (e.name + ' ' + e.designation + ' ' + e.department).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+
+    var by = {
+      net_desc: function (a, b) { return b.net - a.net; },
+      net_asc:  function (a, b) { return a.net - b.net; },
+      att_desc: function (a, b) { return b.present_days - a.present_days || a.name.localeCompare(b.name); },
+      att_asc:  function (a, b) { return a.present_days - b.present_days || a.name.localeCompare(b.name); },
+      name:     function (a, b) { return a.name.localeCompare(b.name); }
+    };
+    rows.sort(by[state.sort] || by.net_desc);
+
+    if (!rows.length) { $('list').innerHTML = '<div class="empty">No employees match.</div>'; return; }
+
+    $('list').innerHTML = rows.map(function (e) {
+      var paid = e.status === 'Paid';
+      var role = [e.designation, e.department].filter(Boolean).join(' · ');
+      var payable = (e.payable_days !== e.present_days)
+        ? '<dt>Payable days</dt><dd>' + days(e.payable_days) + '</dd>' : '';
+      return '<article class="emp">' +
+        '<div class="emp-top"><div><h3>' + esc(e.name) + '</h3><p>' + esc(role) + '</p></div>' +
+        '<div class="amt"><strong>' + money(e.net) + '</strong>' +
+        '<span class="badge ' + (paid ? 'paid' : 'pending') + '">' + (paid ? 'Paid' : 'To pay') + '</span></div></div>' +
+        '<div class="att"><div class="bar" role="img" aria-label="' + days(e.present_days) + ' of ' + m.month_days + ' days present">' +
+        '<i style="width:' + attPct(e, m.month_days).toFixed(1) + '%"></i></div>' +
+        '<div class="att-meta"><span>' + days(e.present_days) + ' of ' + m.month_days + ' days present</span>' +
+        '<span>Absent ' + days(e.absent_days) + '</span></div></div>' +
+        '<details><summary>Salary details</summary><dl>' +
+        payable +
+        '<dt>Basic salary</dt><dd>' + money(e.basic_salary) + '</dd>' +
+        '<dt>Incentive</dt><dd>' + money(e.incentive) + '</dd>' +
+        '<dt>Commission</dt><dd>' + money(e.commission) + '</dd>' +
+        '<dt>Gross</dt><dd>' + money(e.gross) + '</dd>' +
+        '<dt>Deductions</dt><dd class="minus">- ' + money(e.deduction) + '</dd>' +
+        '<dt><b>Net salary</b></dt><dd><b>' + money(e.net) + '</b></dd>' +
+        (paid && e.paid_on ? '<dt>Paid on</dt><dd>' + esc(e.paid_on) + '</dd>' : '') +
+        '</dl></details></article>';
+    }).join('');
+  }
+
+  /* ---------- events ---------- */
+  $('months').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-month]'); if (!b) return;
+    state.month = b.getAttribute('data-month'); render();
+  });
+  $('ySeg').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-yf]'); if (!b) return;
+    state.yfilter = b.getAttribute('data-yf'); renderYearly();
+  });
+  $('yPresets').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-pre]'); if (!b) return;
+    var A = state.doc.attendance, r = presetRange(b.getAttribute('data-pre'), A);
+    state.ypreset = b.getAttribute('data-pre'); state.yfrom = r[0]; state.yto = r[1]; renderYearly();
+  });
+  $('yFrom').addEventListener('change', function () { state.yfrom = this.value; state.ypreset = ''; renderYearly(); });
+  $('yTo').addEventListener('change', function () { state.yto = this.value; state.ypreset = ''; renderYearly(); });
+  $('ysort').addEventListener('change', function () { state.ysort = this.value; renderYearly(); });
+  $('yq').addEventListener('input', function () { state.yq = this.value; renderYearly(); });
+  $('yCsv').addEventListener('click', downloadCsv);
+  $('yPrint').addEventListener('click', function () { window.print(); });
+  $('tabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-view]'); if (!b) return;
+    state.view = b.getAttribute('data-view'); renderTabs();
+    window.scrollTo(0, 0);
+  });
+  $('seg').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-filter]'); if (!b) return;
+    state.filter = b.getAttribute('data-filter'); render();
+  });
+  $('sort').addEventListener('change', function () { state.sort = this.value; renderList(current()); });
+  $('q').addEventListener('input', function () { state.q = this.value; renderList(current()); });
+
+  $('gateForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var code = $('code').value.trim();
+    if (!code) return;
+    $('gateBtn').disabled = true; $('gateErr').textContent = '';
+    load(code, $('remember').checked)
+      .catch(function (e) { $('gateErr').textContent = e.message; })
+      .then(function () { $('gateBtn').disabled = false; $('code').value = ''; });
+  });
+
+  $('btnRefresh').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    load(getCode()).catch(function (e) { if (e.auth) lock(); else alert(e.message); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  function lock() { clearCode(); state.doc = null; show(false); $('gateErr').textContent = ''; }
+  $('btnLock').addEventListener('click', lock);
+
+  /* ---------- start ---------- */
+  var saved = getCode();
+  if (saved) {
+    load(saved).catch(function (e) {
+      if (e.auth) { clearCode(); }
+      $('gateErr').textContent = e.auth ? '' : e.message;
+      show(false);
+    });
+  }
+})();
+</script>
+</body>
+</html>
